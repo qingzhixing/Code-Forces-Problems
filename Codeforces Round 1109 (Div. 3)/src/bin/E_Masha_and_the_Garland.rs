@@ -16,20 +16,20 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     let q: usize = next(tokens);
     let s = next_str(tokens);
 
-    // prefix_bad[i] 表示前 i 个相邻对中，满足 s[j] == s[j+1] 的数量
-    // 1 - indexed
-    let mut prefix_bad = vec![0usize; n + 10];
+    // 1 - indexed 前 1 ~ i - 1 中, s[j] == s[j + 1] 个数
+    let mut prefix_equal = vec![0usize; n + 1];
     for i in 1..n {
-        prefix_bad[i] = prefix_bad[i - 1] + (s[i] == s[i - 1]) as usize;
+        prefix_equal[i] = prefix_equal[i - 1] + (s[i - 1] == s[i]) as usize;
     }
+    prefix_equal[n] = prefix_equal[n - 1];
 
     for _ in 0..q {
         let l: usize = next(tokens);
         let r: usize = next(tokens);
         let k: usize = next(tokens);
-        let bad = prefix_bad[r - 1] - prefix_bad[l - 1];
-        let k0 = bad.div_ceil(2);
-        if k >= k0 {
+
+        let bad = prefix_equal[r - 1] - prefix_equal[l - 1];
+        if k >= bad.div_ceil(2) {
             println!("YES");
         } else {
             println!("NO");
