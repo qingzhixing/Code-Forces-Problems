@@ -1,5 +1,4 @@
 use std::io::{self, Read};
-use std::println;
 use std::str::{FromStr, SplitAsciiWhitespace};
 
 #[allow(dead_code)]
@@ -17,21 +16,20 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     let x: Vec<i64> = (0..n).map(|_| next(tokens)).collect();
     let y: Vec<i64> = (0..n).map(|_| next(tokens)).collect();
 
-    // dp[i]: 考虑 i ~ n - 1 对商店时，当前在左侧的人在双方均最优决策情况下
-    // 所能得到的最大差值 (左 - 右)
-    let mut dp = 0i64;
+    // dp[i] 表示从 i 到 n - 1 能达到的最大 左 - 右 差值
+    let mut dp = vec![0i64; n + 1];
+    dp[n] = 0;
     for i in (0..n).rev() {
         let delta = x[i] - y[i];
-        // Skip, Buy
-        dp = (-dp).max(delta + dp);
+        dp[i] = (-dp[i + 1]).max(delta + dp[i + 1]);
     }
 
-    if dp > 0 {
+    if dp[0] > 0 {
         println!("Sunny");
-    } else if dp < 0 {
-        println!("Aubrey");
-    } else {
+    } else if dp[0] == 0 {
         println!("Draw");
+    } else {
+        println!("Aubrey");
     }
 }
 
