@@ -1,6 +1,5 @@
 use std::collections::VecDeque;
 use std::io::{self, Write};
-use std::process::exit;
 use std::str::FromStr;
 
 #[allow(dead_code)]
