@@ -13,6 +13,8 @@ description: Use when writing a post-contest 复盘 for an algorithm problem (Co
 
 ## 产出骨架（顺序固定，没信息就整段省略）
 
+复盘正文的第一行必须是题目名的一级标题：`# <题目名>`（用题面原名，如 `# C. Stamina and Tasks`），单独成行，位于下表 8 段之前，不计入编号。
+
 | # | 段落 | 一句话职责 | 篇幅 |
 |---|---|---|---|
 | 1 | 题目信息 | Clist Rating、算法标签 | 2 行 |
@@ -97,6 +99,7 @@ description: Use when writing a post-contest 复盘 for an algorithm problem (Co
 
 ## 质量闸门（写完逐条打勾）
 
+- [ ] 第一行是题目名的一级标题 `# 题目名`
 - [ ] 算法名全中文，缩写只在首次括注
 - [ ] 没信息的部分整段删掉，没有「未记录」占位
 - [ ] 用户给了思路就写进第 3 段，且是原意
