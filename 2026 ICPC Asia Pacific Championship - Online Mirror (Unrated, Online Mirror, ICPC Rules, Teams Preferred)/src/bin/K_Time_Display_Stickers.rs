@@ -53,7 +53,7 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
             }
 
             // freq[0] == 0, HH = 11
-            if freq[1] > 2 {
+            if freq[1] >= 2 {
                 freq[1] -= 2;
                 current_hour += 1;
                 continue;
@@ -61,9 +61,64 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
                 return 0;
             }
         }
-        
-		let mut miniuete
+
+        let mut minute_cnt = 0usize;
+        while minute_cnt < hour_cnt {
+            let m1_num = freq[..=5].iter().rposition(|&x| x != 0);
+            match m1_num {
+                Some(pos) => {
+                    freq[pos] -= 1;
+                }
+                None => {
+                    // 分配失败
+                    return minute_cnt;
+                }
+            }
+
+            let m2_num = freq.iter().rposition(|&x| x != 0);
+            match m2_num {
+                Some(pos) => {
+                    freq[pos] -= 1;
+                }
+                None => {
+                    // 分配失败
+                    return minute_cnt;
+                }
+            }
+
+            minute_cnt += 1;
+        }
+        minute_cnt
     };
+
+    let mut l = 1usize;
+    let mut r = max_pairs;
+    while l < r {
+        let mid = (l + r) >> 1;
+        let mid_match = max_match(mid);
+        let mid_add_1_match = max_match(mid + 1);
+
+        // HH 分配超限
+        if mid_match == 0 && mid_add_1_match == 0 {
+            r = mid - 1;
+            continue;
+        }
+
+        // 达到或超过最优
+        if mid_match >= mid_add_1_match {
+            r = mid;
+            continue;
+        }
+
+        // 未达到最优
+        if mid_match < mid_add_1_match {
+            l = mid + 1;
+            continue;
+        }
+    }
+
+    let ans = max_match(l);
+    println!("{ans}");
 }
 
 fn main() {
