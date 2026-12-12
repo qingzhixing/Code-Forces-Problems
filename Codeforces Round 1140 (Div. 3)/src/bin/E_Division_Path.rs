@@ -11,50 +11,29 @@ fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
 fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
-struct FenwickTree {
-    tree: Vec<usize>,
-    size: usize,
-}
-
-impl FenwickTree {
-    // size = max_y + 1
-    fn new(size: usize) -> Self {
-        FenwickTree {
-            tree: vec![0; size + 1], // 树状数组习惯从 1 开始索引
-            size,
-        }
-    }
-
-    // 在位置 i 增加 val (内部 1-indexed)
-    fn add(&mut self, mut i: usize, val: usize) {
-        while i <= self.size {
-            self.tree[i] += val;
-            i += i & i.wrapping_neg();
-        }
-    }
-
-    // 查询前缀和 sum(1..=i) (内部 1-indexed)
-    fn query(&self, mut i: usize) -> usize {
-        let mut sum = 0;
-        while i > 0 {
-            sum += self.tree[i];
-            i -= i & i.wrapping_neg();
-        }
-        sum
-    }
-}
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
-    compile_error!("TODO: Wrong Answer.");
     let n: usize = next(tokens);
-    let mut points: Vec<(usize, usize)> = (0..n).map(|_| (next(tokens), next(tokens))).collect();
+    let points: Vec<(usize, usize)> = (0..n).map(|_| (next(tokens), next(tokens))).collect();
+    let max_x = points.iter().map(|&(x, _)| x).max().unwrap();
+    let max_y = points.iter().map(|&(_, y)| y).max().unwrap();
 
-    // 按照 (x, y) 逆序排序
-    points.sort_by(|x, y| y.cmp(x));
+    // cnt[x][y]
+    let mut cnt = vec![vec![0usize; max_y + 1]; max_x + 1];
+    for (x, y) in points {
+        cnt[x][y] += 1;
+    }
 
-    // 二维偏序 树状数组统计 xj >= xi, yj >= yi 的 (xj, yj) 数量
-    let mut inserted = 0usize;
-    let mut ans = 0usize;
+    // dp[x][y] = 统计 (0, 0) 到 (x, y) 的最大单调链长度
+    let mut dp = vec![0usize; max_x + 1];
+    for y in 1..=max_y {
+        for x in 1..=max_x {
+            // dp[x][y] = max(dp[x-1][y], dp[x][y-1]) + cnt[x][y]
+            dp[x] = dp[x].max(dp[x - 1]) + cnt[x][y];
+        }
+    }
+
+    println!("{}", dp[max_x]);
 }
 
 fn main() {
