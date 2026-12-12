@@ -12,28 +12,58 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
-fn solution(tokens: &mut SplitAsciiWhitespace) {
-    let n: usize = next(tokens);
-    let points: Vec<(usize, usize)> = (0..n).map(|_| (next(tokens), next(tokens))).collect();
-    let max_x = points.iter().map(|&(x, _)| x).max().unwrap();
-    let max_y = points.iter().map(|&(_, y)| y).max().unwrap();
+// 维护前序最大值的树状数组
+struct MaxFenwick {
+    n: usize,
+    tree: Vec<usize>,
+}
 
-    // cnt[x][y]
-    let mut cnt = vec![vec![0usize; max_y + 1]; max_x + 1];
-    for (x, y) in points {
-        cnt[x][y] += 1;
-    }
-
-    // dp[x][y] = 统计 (0, 0) 到 (x, y) 的最大单调链长度
-    let mut dp = vec![0usize; max_x + 1];
-    for y in 1..=max_y {
-        for x in 1..=max_x {
-            // dp[x][y] = max(dp[x-1][y], dp[x][y-1]) + cnt[x][y]
-            dp[x] = dp[x].max(dp[x - 1]) + cnt[x][y];
+impl MaxFenwick {
+    fn new(n: usize) -> Self {
+        Self {
+            n,
+            tree: vec![0; n + 1],
         }
     }
 
-    println!("{}", dp[max_x]);
+    fn update(&mut self, mut idx: usize, val: usize) {
+        while idx <= self.n {
+            self.tree[idx] = self.tree[idx].max(val);
+            idx += idx & idx.wrapping_neg();
+        }
+    }
+
+    fn query(&self, mut idx: usize) -> usize {
+        let mut res = 0;
+        while idx > 0 {
+            res = res.max(self.tree[idx]);
+            idx &= idx - 1;
+        }
+        res
+    }
+}
+
+fn solution(tokens: &mut SplitAsciiWhitespace) {
+    let n: usize = next(tokens);
+    let mut points: Vec<(usize, usize)> = (0..n).map(|_| (next(tokens), next(tokens))).collect();
+
+    let max_y = points.iter().map(|&(_, y)| y).max().unwrap();
+
+    // 双关键字排序
+    points.sort_unstable();
+
+    // 维护二维前缀最大权单调链
+    let mut max_fenwick = MaxFenwick::new(max_y);
+    let mut ans = 0usize;
+    for (_, y) in points {
+        // 查所有满足 xj <= xi 且 yj <= yi 的最大 dp[j]，并 + 1
+        let max_pre_dp = max_fenwick.query(y) + 1;
+        // 把当前点的 dp[i] 存入纵坐标 y 的位置
+        max_fenwick.update(y, max_pre_dp);
+        ans = ans.max(max_pre_dp);
+    }
+
+    println!("{ans}");
 }
 
 fn main() {
