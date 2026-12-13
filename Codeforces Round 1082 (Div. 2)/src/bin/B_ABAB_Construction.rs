@@ -16,7 +16,7 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
     let s = next_str(tokens);
 
-    let mut chunks;
+    let chunks;
     if n % 2 == 1 {
         if s[0] == 'b' {
             println!("NO");
