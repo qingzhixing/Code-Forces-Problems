@@ -13,62 +13,32 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
-	compile_error!("TODO: Wrong Answer.");
     let n: usize = next(tokens);
     let s = next_str(tokens);
-    let cnt_a = s.iter().filter(|&&ch| ch == 'a').count();
-    let cnt_b = s.iter().filter(|&&ch| ch == 'b').count();
-    let cnt_q = s.iter().filter(|&&ch| ch == '?').count();
-    let is_odd = n % 2 == 1;
 
-    if is_odd {
-        if cnt_q != cnt_a.abs_diff(cnt_b + 1) {
-            println!("NO");
-            return;
-        }
-    } else {
-        if cnt_q != cnt_a.abs_diff(cnt_b) {
-            println!("NO");
-            return;
-        }
-    }
-
-    if is_odd {
+    let mut chunks;
+    if n % 2 == 1 {
         if s[0] == 'b' {
             println!("NO");
             return;
         }
+        chunks = s[1..].chunks_exact(2);
+    } else {
+        chunks = s.chunks_exact(2);
     }
 
-    let mut first_double = None;
-    let mut prev = None;
-    let mut cnt = 0usize;
-    for ch in s {
-        if Some(ch) == prev {
-            cnt += 1;
-            if cnt == 2 && first_double == None {
-                first_double = Some(ch);
-            }
-            if cnt >= 3 {
-                println!("NO");
-                return;
-            }
-        } else {
-            prev = Some(ch);
-            cnt = 1;
+    for pair in chunks {
+        let &[first, second] = pair else {
+            unreachable!()
+        };
+        if first == '?' || second == '?' {
+            continue;
+        }
+        if first == second {
+            println!("NO");
+            return;
         }
     }
-
-    match first_double {
-        Some(ch) => {
-            if (ch == 'a') != is_odd {
-                println!("NO");
-                return;
-            }
-        }
-        None => {}
-    }
-
     println!("YES");
 }
 
