@@ -20,18 +20,15 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
     let a: Vec<usize> = next_list(tokens, n);
 
-    let mut ans = 0usize;
-    let mut start = None;
-    let mut end = None;
-    for num in a {
-        if start.is_none() || end.is_none() || num <= start.unwrap() || num > end.unwrap() + 1 {
-            ans += 1;
-            start = Some(num);
+    let mut stack = vec![];
+    for &val in a.iter().rev() {
+        while stack.last() == Some(&(val + 1)) {
+            stack.pop();
         }
-        end = Some(num);
+        stack.push(val);
     }
 
-    println!("{ans}");
+    println!("{}", stack.len());
 }
 
 fn main() {
