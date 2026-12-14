@@ -11,59 +11,63 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
     let k: usize = next(tokens);
     let s = next_str(tokens);
 
-    // 分割点为 i 时
-    // [0,i) 的 '(' 个数
-    let mut pref_left = 0usize;
-    // [i,n) 的 ')' 个数
-    let mut suff_right = s.iter().filter(|&&ch| ch == ')').count();
+    let mut pref_open = 0usize;
+    let mut suff_close = s.iter().filter(|&&ch| ch == ')').count();
+    let mut min_pairs = pref_open + suff_close;
 
-    let mut min_pairs = pref_left + suff_right;
-    let mut best_separate = 0usize;
-
-    // 当前分割点为 i + 1, 1 - indexed
+    // 分割点在 s[best_cut - 1] 和 s[best_cut] 之间
+    let mut best_cut = 0;
     for (i, &ch) in s.iter().enumerate() {
+        // 当前分割点在 s[i] 和 s[i + 1] 之间
+        let current_cut = i + 1;
         if ch == '(' {
-            pref_left += 1;
+            pref_open += 1;
         } else {
-            suff_right -= 1;
+            suff_close -= 1;
         }
-
-        if pref_left + suff_right < min_pairs {
-            min_pairs = pref_left + suff_right;
-            best_separate = i + 1;
+        if pref_open + suff_close < min_pairs {
+            min_pairs = pref_open + suff_close;
+            best_cut = current_cut;
         }
     }
 
-    let mut result = vec![b'0'; n];
-    let mut rest: usize = k;
-    // 删除左括号
-    for i in 0..best_separate {
-        if rest == 0 {
+    // 构造答案
+    let mut ans = vec!['0'; n];
+    let mut remain = k;
+
+    // 删除分割点左侧的左括号
+    for i in 0..best_cut {
+        if remain == 0 {
             break;
         }
         if s[i] == '(' {
-            result[i] = b'1';
-            rest -= 1;
+            ans[i] = '1';
+            remain -= 1;
         }
     }
 
-    // 删除右括号
-    for i in best_separate..n {
-        if rest == 0 {
+    // 删除分割点右侧的右括号
+    for i in best_cut..n {
+        if remain == 0 {
             break;
         }
         if s[i] == ')' {
-            result[i] = b'1';
-            rest -= 1;
+            ans[i] = '1';
+            remain -= 1;
         }
     }
 
-    println!("{}", str::from_utf8(&result).unwrap());
+    println!("{}", ans.into_iter().collect::<String>());
 }
 
 fn main() {
