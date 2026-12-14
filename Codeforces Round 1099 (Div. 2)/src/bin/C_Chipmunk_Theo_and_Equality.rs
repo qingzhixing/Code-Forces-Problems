@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::io::{self, Read};
+use std::ops::AddAssign;
 use std::str::{FromStr, SplitAsciiWhitespace};
 
 #[allow(dead_code)]
@@ -12,72 +13,63 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
-// 返回数 x 在 op 过程中第一次到达每个值的步数
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
+// 返回每个数字变为循环的中间过程
 fn get_path(mut x: usize) -> Vec<(usize, usize)> {
+    let mut ans = vec![(x, 0)];
     if x == 1 {
-        return vec![(1, 0), (2, 1)];
+        ans.push((2, 1));
+        return ans;
     }
-    let mut path = Vec::with_capacity(64);
-    let mut steps = 0;
-    loop {
-        path.push((x, steps));
-        if x == 1 {
-            break;
-        }
+    let mut step = 0usize;
+    while x > 1 {
+        step += 1;
         if x % 2 == 0 {
             x /= 2;
         } else {
             x += 1;
         }
-        steps += 1;
+        ans.push((x, step));
     }
-    path
+    ans
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
-    let mut a: Vec<usize> = (0..n).map(|_| next(tokens)).collect();
-    a.sort_unstable();
-
-    // 合并相同元素为 (值, 频次)
-    let mut value_freqs: Vec<(usize, usize)> = Vec::new();
-    for x in a {
-        if let Some((value, freq)) = value_freqs.last_mut() {
-            // 相等则直接加入最后一个的 freq
-            if *value == x {
-                *freq += 1;
-                continue;
-            }
-        }
-        // 不等则插入新数字
-        value_freqs.push((x, 1));
+    let a: Vec<usize> = next_list(tokens, n);
+    let mut freqs = BTreeMap::<usize, usize>::new();
+    for num in a {
+        freqs.entry(num).or_default().add_assign(1);
     }
 
-    // key: 目标值, value: (到达的元素总数, 总操作步数)
-    let mut map: BTreeMap<usize, (usize, usize)> = BTreeMap::new();
-    let &(first_value, first_freq) = value_freqs.first().unwrap();
-    for (value, step) in get_path(first_value) {
-        map.insert(value, (first_freq, step * first_freq));
+    let (&min_num, &min_freq) = freqs.first_key_value().unwrap();
+
+    // key: 候选目标值, value: (到达的元素总数, 总操作步数)
+    let mut candidates = BTreeMap::<usize, (usize, usize)>::new();
+    for (val, step) in get_path(min_num) {
+        candidates.insert(val, (min_freq, step * min_freq));
     }
 
-    // 只更新已存在于 map 中的候选目标
-    for &(x, freq) in &value_freqs[1..] {
-        for (value, step) in get_path(x) {
-            if let Some((cnt, cost)) = map.get_mut(&value) {
+    for (&num, &freq) in freqs.iter().skip(1) {
+        for (val, step) in get_path(num) {
+            if let Some((cnt, cost)) = candidates.get_mut(&val) {
                 *cnt += freq;
-                *cost += step * freq;
+                *cost += freq * step;
             }
         }
     }
 
-    let result = map
+    let ans = candidates
         .values()
         .filter(|&&(cnt, _)| cnt == n)
         .map(|&(_, cost)| cost)
         .min()
         .unwrap();
-
-    println!("{result}");
+    println!("{ans}");
 }
 
 fn main() {
