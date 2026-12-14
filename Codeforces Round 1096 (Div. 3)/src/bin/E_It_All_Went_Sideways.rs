@@ -11,31 +11,48 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
-    let a: Vec<usize> = (0..n).map(|_| next(tokens)).collect();
+    let a: Vec<usize> = next_list(tokens, n);
 
-    let mut result: usize = a.iter().sum();
-    // 从后往前找最长后缀最小值连续段
-    let mut suff_min = usize::MAX;
+    let mut suff_min_sum = 0usize;
+    let sum: usize = a.iter().sum();
+    let mut prev = None;
     let mut max_len = 0usize;
+    // 后缀最小值相同的子区间的长度
     let mut current_len = 0usize;
-
-    for x in a.into_iter().rev() {
-        if x < suff_min {
-            suff_min = x;
+    for num in a.into_iter().rev() {
+        if prev.is_none() {
+            prev = Some(num);
             current_len = 1;
         } else {
-            current_len += 1;
+            match prev {
+                Some(prev_min) if prev_min > num => {
+                    prev = Some(num);
+                    current_len = 1;
+                }
+                Some(prev_min) if prev_min <= num => {
+                    current_len += 1;
+                }
+                Some(_) => {
+                    unreachable!()
+                }
+                None => {
+                    unreachable!()
+                }
+            }
         }
-
+        suff_min_sum += prev.unwrap();
         max_len = max_len.max(current_len);
-        result -= suff_min;
     }
 
-    result += max_len - 1;
-
-    println!("{result}");
+    let ans = sum - suff_min_sum + max_len - 1;
+    println!("{ans}");
 }
 
 fn main() {
