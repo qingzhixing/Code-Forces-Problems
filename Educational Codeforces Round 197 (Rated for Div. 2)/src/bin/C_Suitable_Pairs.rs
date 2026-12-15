@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::{self, Read};
 use std::str::{FromStr, SplitAsciiWhitespace};
 
@@ -17,53 +17,54 @@ fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> 
     (0..n).map(|_| next(tokens)).collect()
 }
 
-fn is_unique(slice: &[usize]) -> bool {
-    let mut seen = HashSet::new();
-    slice.iter().all(|&x| seen.insert(x))
-}
-
 fn solution(tokens: &mut SplitAsciiWhitespace) {
-    compile_error!("TODO: Time limit exceeded on test 3.");
     let n: usize = next(tokens);
     let a: Vec<usize> = next_list(tokens, n);
 
-    // 离散化
-    let mut sorted = a.clone();
-    sorted.sort_unstable();
-    sorted.dedup();
+    // left_bound[r] = 最小的 l，使得 a[l..=r] 无重复元素
+    let mut left_bound = vec![0usize; n];
+    let mut last_pos = HashMap::<usize, usize>::new();
+    let mut current_bound = 0usize;
 
-    let ranks: Vec<usize> = a
-        .into_iter()
-        .map(|x| sorted.binary_search(&x).unwrap())
-        .collect();
-
-    // 维护每个值的最小区间集合
-    // x, [(start, end)...]
-    let mut ranges_group = HashMap::<usize, Vec<(usize, usize)>>::new();
-    // x, prev_pos
-    let mut prev = HashMap::<usize, usize>::new();
-    for (i, &num) in ranks.iter().enumerate() {
-        if let Some(&p) = prev.get(&num) {
-            ranges_group.entry(num).or_default().push((p, i));
+    for (r, &x) in a.iter().enumerate() {
+        // 将左端点至少移动到 x 上一次出现的位置右边
+        if let Some(&prev) = last_pos.get(&x) {
+            current_bound = current_bound.max(prev + 1);
         }
-        prev.insert(num, i);
+        left_bound[r] = current_bound;
+        last_pos.insert(x, r);
     }
 
-    // 对每个数字统计答案
+    // a[l..r] 是否无重复元素
+    let is_unique = |l: usize, r: usize| -> bool {
+        if l >= r {
+            true // 空区间默认合法
+        } else {
+            l >= left_bound[r - 1]
+        }
+    };
+
+    // 维护每个数字出现的位置
+    let mut value_positions = HashMap::<usize, Vec<usize>>::with_capacity(n);
+    for (i, &x) in a.iter().enumerate() {
+        value_positions.entry(x).or_default().push(i);
+    }
+
+    // 统计答案
     let mut ans = 0usize;
-    for (_, ranges) in ranges_group {
-        let valid: Vec<_> = ranges
-            .into_iter()
-            .filter(|&(start, end)| is_unique(&ranks[start + 1..end]))
-            .collect();
-        ans += valid.len();
-        valid.windows(2).for_each(|w| {
-            let start = w[0].0;
-            let end = w[1].1;
-            if is_unique(&ranks[start + 1..end]) {
+    for positions in value_positions.values() {
+        // 同一区间内部: (p_k, p_{k+1})
+        for w in positions.windows(2) {
+            if is_unique(w[0] + 1, w[1]) {
                 ans += 1;
             }
-        });
+        }
+        // 相邻两区间: (p_k, p_{k+2})
+        for w in positions.windows(3) {
+            if is_unique(w[0] + 1, w[2]) {
+                ans += 1;
+            }
+        }
     }
 
     println!("{ans}");
