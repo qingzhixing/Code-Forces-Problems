@@ -11,30 +11,29 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let p: usize = next(tokens);
     let q: usize = next(tokens);
-
-    let s = 2 * p + 4 * q + 1;
-    let mut ans = None;
-    let mut a = 3usize;
-    while a <= s / a {
-        if s % a == 0 {
-            let b = s / a;
-            let n = (a - 1) / 2;
-            let m = (b - 1) / 2;
-            if m - n <= p {
-                ans = Some((n, m));
-                break;
+    let s = 4 * q + 2 * p + 1;
+    // 枚举奇数因子
+    let mut factor = 3usize;
+    while factor <= s / factor {
+        if s % factor == 0 {
+            let n = (factor - 1) / 2;
+            let m = (s / factor - 1) / 2;
+            if p >= m - n {
+                println!("{n} {m}");
+                return;
             }
         }
-        a += 2
+        factor += 2;
     }
-
-    match ans {
-        Some((n, m)) => println!("{} {}", n, m),
-        None => println!("-1"),
-    }
+    println!("-1");
 }
 
 fn main() {
