@@ -23,47 +23,41 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
 
     let mut pref_open = 0usize;
     let mut suff_close = s.iter().filter(|&&ch| ch == ')').count();
-    let mut min_pairs = pref_open + suff_close;
-
-    // 分割点在 s[best_cut - 1] 和 s[best_cut] 之间
-    let mut best_cut = 0;
+    let mut min_pair = pref_open + suff_close;
+    // best_cut = i 表示 分段点在 i - 1和 i 之间
+    let mut best_cut = 0usize;
     for (i, &ch) in s.iter().enumerate() {
-        // 当前分割点在 s[i] 和 s[i + 1] 之间
-        let current_cut = i + 1;
         if ch == '(' {
             pref_open += 1;
         } else {
             suff_close -= 1;
         }
-        if pref_open + suff_close < min_pairs {
-            min_pairs = pref_open + suff_close;
-            best_cut = current_cut;
+        if pref_open + suff_close < min_pair {
+            min_pair = pref_open + suff_close;
+            best_cut = i + 1;
         }
     }
 
-    // 构造答案
     let mut ans = vec!['0'; n];
-    let mut remain = k;
-
-    // 删除分割点左侧的左括号
+    let mut rest = k;
     for i in 0..best_cut {
-        if remain == 0 {
+        if rest > 0 {
+            if s[i] == '(' {
+                ans[i] = '1';
+                rest -= 1;
+            }
+        } else {
             break;
-        }
-        if s[i] == '(' {
-            ans[i] = '1';
-            remain -= 1;
         }
     }
-
-    // 删除分割点右侧的右括号
     for i in best_cut..n {
-        if remain == 0 {
+        if rest > 0 {
+            if s[i] == ')' {
+                ans[i] = '1';
+                rest -= 1;
+            }
+        } else {
             break;
-        }
-        if s[i] == ')' {
-            ans[i] = '1';
-            remain -= 1;
         }
     }
 
