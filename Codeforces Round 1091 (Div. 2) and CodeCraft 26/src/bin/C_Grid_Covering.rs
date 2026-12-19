@@ -1,4 +1,5 @@
 use std::io::{self, Read};
+use std::println;
 use std::str::{FromStr, SplitAsciiWhitespace};
 
 #[allow(dead_code)]
@@ -11,6 +12,11 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
 fn gcd(a: usize, b: usize) -> usize {
     if b == 0 { a } else { gcd(b, a % b) }
 }
@@ -21,7 +27,7 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     let a: usize = next(tokens);
     let b: usize = next(tokens);
 
-    if gcd(n, a) == 1 && gcd(m, b) == 1 && gcd(n, m) <= 2 {
+    if gcd(a, n) == 1 && gcd(b, m) == 1 && gcd(n, m) <= 2 {
         println!("YES");
     } else {
         println!("NO");
