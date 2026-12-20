@@ -1,6 +1,6 @@
 use std::io::{self, Read};
+use std::println;
 use std::str::{FromStr, SplitAsciiWhitespace};
-use std::{println, vec};
 
 #[allow(dead_code)]
 fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
