@@ -1,6 +1,6 @@
 use std::io::{self, Read};
-use std::println;
 use std::str::{FromStr, SplitAsciiWhitespace};
+use std::{println, vec};
 
 #[allow(dead_code)]
 fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
@@ -12,29 +12,34 @@ fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
     tokens.next().unwrap().chars().collect()
 }
 
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
+}
+
+fn factor_count(x: usize) -> usize {
+    if x == 0 {
+        return 1;
+    }
+    let mut count = 0usize;
+    let mut factor = 1usize;
+    while factor <= x / factor {
+        if x % factor == 0 {
+            count += 1;
+            if factor * factor < x {
+                count += 1;
+            }
+        }
+        factor += 1;
+    }
+    count
+}
+
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let x: usize = next(tokens);
     let y: usize = next(tokens);
-    let delta = x.abs_diff(y);
-
-    let result = if delta == 0 {
-        1
-    } else {
-        let mut count = 0usize;
-        let mut factor = 1usize;
-        while factor <= delta / factor {
-            if delta % factor == 0 {
-                count += 1;
-                if factor * factor != delta {
-                    count += 1;
-                }
-            }
-            factor += 1;
-        }
-        count
-    };
-
-    println!("{result}");
+    let ans = factor_count(x.abs_diff(y));
+    println!("{ans}");
     println!("{}{}", "1 ".repeat(x), "-1 ".repeat(y));
 }
 
