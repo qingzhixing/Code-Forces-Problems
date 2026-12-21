@@ -7,8 +7,13 @@ fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
 }
 
 #[allow(dead_code)]
-fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
-    tokens.next().unwrap().chars().collect()
+fn next_str(token: &mut SplitAsciiWhitespace) -> Vec<u8> {
+    next::<String>(token).as_bytes().to_vec()
+}
+
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
@@ -19,13 +24,12 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
         c[i] = next(tokens);
         p[i] = next(tokens);
     }
-
-    // dp[i]: i ~ n - 1, 能拿到的得分
+    let c = c;
+    let p = p;
     let mut dp = vec![0f64; n + 1];
     for i in (0..n).rev() {
-        dp[i] = dp[i + 1].max(c[i] + (1. - p[i] / 100.) * dp[i + 1]);
+        dp[i] = dp[i + 1].max(dp[i + 1] * (1. - p[i] / 100.) + c[i]);
     }
-
     println!("{}", dp[0]);
 }
 
