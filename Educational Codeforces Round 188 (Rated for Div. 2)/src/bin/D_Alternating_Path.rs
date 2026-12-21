@@ -8,14 +8,20 @@ fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
 }
 
 #[allow(dead_code)]
-fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<char> {
-    tokens.next().unwrap().chars().collect()
+fn next_str(token: &mut SplitAsciiWhitespace) -> Vec<u8> {
+    next::<String>(token).as_bytes().to_vec()
+}
+
+#[allow(dead_code)]
+fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
+    (0..n).map(|_| next(tokens)).collect()
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
     let n: usize = next(tokens);
     let m: usize = next(tokens);
     let mut adj = vec![vec![]; n + 1];
+
     for _ in 0..m {
         let u: usize = next(tokens);
         let v: usize = next(tokens);
@@ -23,41 +29,42 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
         adj[v].push(u);
     }
 
-    // 二分图染色
-    let mut color = vec![None::<usize>; n + 1];
     let mut ans = 0usize;
+
+    // 染色法判断奇偶环
+    let mut colors = vec![None; n + 1];
     for i in 1..=n {
-        if color[i].is_some() {
+        // 当前点被访问过
+        if colors[i].is_some() {
             continue;
         }
-
+        let mut cnt = [0usize; 2];
+        let mut valid = true;
+        // current_id
         let mut q = VecDeque::new();
-        color[i] = Some(0);
+        colors[i] = Some(0usize);
+        cnt[0] += 1;
         q.push_back(i);
-
-        let mut cnt = [1_usize, 0_usize];
-        let mut is_bipartite = true;
-
         while let Some(current) = q.pop_front() {
-            let cur_color = color[current].unwrap();
+            let current_color = colors[current].unwrap();
+            let nxt_color = current_color ^ 1;
             for &nxt in &adj[current] {
-                match color[nxt] {
+                match colors[nxt] {
+                    Some(color) => {
+                        if color != nxt_color {
+                            valid = false;
+                        }
+                    }
                     None => {
-                        // 未染色则染色并扩展
-                        let nxt_color = cur_color ^ 1;
-                        color[nxt] = Some(nxt_color);
+                        colors[nxt] = Some(nxt_color);
                         cnt[nxt_color] += 1;
                         q.push_back(nxt);
                     }
-                    // 染色冲突
-                    Some(c) if c == cur_color => is_bipartite = false,
-                    _ => {}
                 }
             }
         }
-
-        if is_bipartite {
-            ans += cnt.iter().max().unwrap();
+        if valid {
+            ans += cnt[0].max(cnt[1]);
         }
     }
 
