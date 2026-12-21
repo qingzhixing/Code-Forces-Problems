@@ -9,7 +9,7 @@ fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
 
 #[allow(dead_code)]
 fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<u8> {
-    next::<String>(token).as_bytes().to_vec()
+    next::<String>(tokens).as_bytes().to_vec()
 }
 
 #[allow(dead_code)]
