@@ -1,4 +1,3 @@
-use std::collections::BTreeSet;
 use std::io::{self, Read};
 use std::str::{FromStr, SplitAsciiWhitespace};
 
@@ -18,19 +17,29 @@ fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> 
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
-    compile_error!("TODO: Wrong Answer.");
     let n: usize = next(tokens);
     let a: Vec<usize> = next_list(tokens, n);
-    let mut k = usize::MAX;
-    let mut visited = BTreeSet::new();
-    for x in a {
-        if let Some(&prev) = visited.range((x + 1)..).next() {
-            k = k.min(prev - x);
-        }
-        visited.insert(x);
+
+    // 已经是非降序
+    if a.windows(2).all(|w| w[0] <= w[1]) {
+        println!("-1");
+        return;
     }
 
-    println!("{}", if k == usize::MAX { -1 } else { k as i64 });
+    let mut b = a.clone();
+    b.sort_unstable();
+
+    let min = a.iter().copied().min().unwrap();
+    let max = a.iter().copied().max().unwrap();
+    let mut k = usize::MAX;
+
+    for i in 0..n {
+        if a[i] != b[i] {
+            k = k.min(max.abs_diff(a[i]).max(min.abs_diff(a[i])));
+        }
+    }
+
+    println!("{k}");
 }
 
 fn main() {
