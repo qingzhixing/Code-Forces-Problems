@@ -9,7 +9,7 @@ fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
 
 #[allow(dead_code)]
 fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<u8> {
-    next::<String>(tokens).as_bytes().to_vec()
+    next::<String>(tokens).into_bytes()
 }
 
 #[allow(dead_code)]
@@ -29,12 +29,16 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
     prev_freqs.insert((swapped, 0), 1);
 
     for _ in 0..n {
-        let op = tokens.next().unwrap();
-        if op == "S" {
+        let op = next_str(tokens);
+        if op == b"S" {
             swapped = !swapped;
         } else {
             let x: i64 = next(tokens);
-            offset += (if !swapped { 1 } else { -1 }) * x;
+            if !swapped {
+                offset += x;
+            } else {
+                offset -= x;
+            }
         }
 
         let freq = prev_freqs.entry((swapped, offset)).or_insert(0);
