@@ -27,33 +27,12 @@ fn solution(tokens: &mut SplitAsciiWhitespace) {
         return;
     }
 
-    // 获取 a 的最小值下标顺序
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_unstable_by_key(|&i| a[i]);
-
-    let mut q = VecDeque::new();
-    let mut visited = vec![false; n];
     let mut ans = 0usize;
-
-    for idx in order {
-        if visited[idx] {
-            continue;
-        }
-
-        // 当前点一定是当前未访问的最小值点
-
-        ans += 1;
-        visited[idx] = true;
-        q.push_back(idx);
-
-        while let Some(cur) = q.pop_front() {
-            let cur_val = a[cur];
-            for nxt in cur.saturating_sub(1)..=(cur + 1).min(n - 1) {
-                if !visited[nxt] && a[nxt] == cur_val + 1 {
-                    visited[nxt] = true;
-                    q.push_back(nxt);
-                }
-            }
+    for i in 0..n {
+        let from_left = i > 0 && a[i - 1] + 1 == a[i];
+        let from_right = i + 1 < n && a[i + 1] + 1 == a[i];
+        if !from_left && !from_right {
+            ans += 1;
         }
     }
 
