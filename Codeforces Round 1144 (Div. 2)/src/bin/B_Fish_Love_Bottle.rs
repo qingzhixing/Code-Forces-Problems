@@ -17,7 +17,33 @@ fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> 
 }
 
 fn solution(tokens: &mut SplitAsciiWhitespace) {
-    compile_error!("TODO: Unimplemented.");
+    let n: u64 = next(tokens);
+    let m: u64 = next(tokens);
+    let l1: u64 = next(tokens);
+    let _r1: u64 = next(tokens);
+    let l2: u64 = next(tokens);
+    let _r2: u64 = next(tokens);
+
+    if n <= l1 {
+        println!("Cat");
+        return;
+    }
+
+    if l1 < l2 {
+        println!("Fish");
+        return;
+    }
+
+    if l1 > l2 {
+        println!("Cat");
+        return;
+    }
+
+    if n - l1 > m {
+        println!("Fish");
+    } else {
+        println!("Cat");
+    }
 }
 
 fn main() {
