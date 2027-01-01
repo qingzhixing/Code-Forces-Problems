@@ -1,192 +1,82 @@
 use std::io::{self, Read};
+use std::println;
 use std::str::{FromStr, SplitAsciiWhitespace};
 
 #[allow(dead_code)]
+#[inline]
 fn next<T: FromStr>(tokens: &mut SplitAsciiWhitespace) -> T {
     tokens.next().unwrap().parse().ok().unwrap()
 }
 
 #[allow(dead_code)]
+#[inline]
 fn next_str(tokens: &mut SplitAsciiWhitespace) -> Vec<u8> {
     next::<String>(tokens).into_bytes()
 }
 
 #[allow(dead_code)]
+#[inline]
 fn next_list<T: FromStr>(tokens: &mut SplitAsciiWhitespace, n: usize) -> Vec<T> {
     (0..n).map(|_| next(tokens)).collect()
 }
 
-#[derive(Clone, Copy)]
-struct BinNode {
-    next: [u32; 2],
-    pass: u32,
+/// 原地将 a 按第 bit 位划分：
+/// 划分后 a[..mid] 的第 bit 位全为 0，a[mid..] 的第 bit 位全为 1
+/// 返回第 bit 位为 0 的元素个数 mid
+fn partition_by_bit(a: &mut [u64], bit: u64) -> usize {
+    let mask = 1u64 << bit;
+    let mut mid = 0;
+    for i in 0..a.len() {
+        if (a[i] & mask) == 0 {
+            a.swap(mid, i);
+            mid += 1;
+        }
+    }
+    mid
 }
 
-impl BinNode {
-    #[inline]
-    const fn new() -> Self {
-        Self {
-            next: [0; 2],
-            pass: 0,
-        }
+/// 在候选集 a 中选 k 个数，只考虑 0..=bit 位的最小惩罚
+fn get_min_cost(a: &mut [u64], k: usize, bit: i64) -> u64 {
+    if bit < 0 {
+        // 存在 >= k 个一样的数字
+        return 0;
     }
-}
-
-#[allow(dead_code)]
-pub struct BinaryTrie<const BITS: u32 = 31> {
-    nodes: Vec<BinNode>,
-}
-
-#[allow(dead_code)]
-impl<const BITS: u32> BinaryTrie<BITS> {
-    /// n 个元素最多产生 n * BITS + 1 个节点
-    pub fn with_capacity(max_elements: usize) -> Self {
-        let cap = max_elements * (BITS as usize) + 1;
-        let mut nodes = Vec::with_capacity(cap.max(1));
-        nodes.push(BinNode::new());
-        Self { nodes }
+    // 剪枝：候选数恰好等于 k 时别无选择，直接计算剩余低位的 (OR ^ AND)
+    if a.len() == k {
+        let or_val = a.iter().fold(0, |prev, &val| prev | val);
+        let and_val = a.iter().fold(!0, |prev, &val| prev & val);
+        let low_mask = (1u64 << (bit + 1)) - 1;
+        return (or_val ^ and_val) & low_mask;
     }
 
-    #[inline]
-    pub fn clear(&mut self) {
-        self.nodes.clear();
-        self.nodes.push(BinNode::new());
-    }
+    let mid = partition_by_bit(a, bit as u64);
+    let left_size = mid; // 当前位为 0 的个数 (对应 Trie 左子树 weight)
+    let right_size = a.len() - mid; // 当前位为 1 的个数 (对应 Trie 右子树 weight)
 
-    #[inline]
-    pub fn is_empty(&self) -> bool {
-        self.nodes[0].pass == 0
-    }
-
-    pub fn insert(&mut self, x: u64) {
-        debug_assert!(BITS == 64 || x < (1u64 << BITS));
-        let mut u = 0usize;
-        self.nodes[u].pass += 1;
-        for i in (0..BITS).rev() {
-            let bit = ((x >> i) & 1) as usize;
-            if self.nodes[u].next[bit] == 0 {
-                let new_idx = self.nodes.len() as u32;
-                self.nodes.push(BinNode::new());
-                self.nodes[u].next[bit] = new_idx;
-            }
-            u = self.nodes[u].next[bit] as usize;
-            self.nodes[u].pass += 1;
+    if left_size >= k || right_size >= k {
+        // 至少一边能凑齐 k 个数，当前位惩罚必为 0；若两边都够则两边都试取较小值
+        let mut best = u64::MAX;
+        if left_size >= k {
+            best = best.min(get_min_cost(&mut a[..mid], k, bit - 1));
         }
-    }
-
-    pub fn contains(&self, x: u64) -> bool {
-        debug_assert!(BITS == 64 || x < (1u64 << BITS));
-        let mut u = 0usize;
-        for i in (0..BITS).rev() {
-            let bit = ((x >> i) & 1) as usize;
-            let nxt = self.nodes[u].next[bit] as usize;
-            if nxt == 0 || self.nodes[nxt].pass == 0 {
-                return false;
-            }
-            u = nxt;
+        if right_size >= k {
+            best = best.min(get_min_cost(&mut a[mid..], k, bit - 1));
         }
-        true
-    }
-
-    /// 软删除一个 x；若不存在返回 false
-    pub fn remove(&mut self, x: u64) -> bool {
-        if !self.contains(x) {
-            return false;
-        }
-        let mut u = 0usize;
-        self.nodes[u].pass -= 1;
-        for i in (0..BITS).rev() {
-            let bit = ((x >> i) & 1) as usize;
-            u = self.nodes[u].next[bit] as usize;
-            self.nodes[u].pass -= 1;
-        }
-        true
-    }
-
-    /// 查询多重集合中与 x 异或的最大值：max { x ^ y }
-    /// 若树为空返回 None
-    pub fn max_xor(&self, x: u64) -> Option<u64> {
-        debug_assert!(BITS == 64 || x < (1u64 << BITS));
-        if self.is_empty() {
-            return None;
-        }
-        let mut u = 0usize;
-        let mut res = 0u64;
-        for i in (0..BITS).rev() {
-            let bit = ((x >> i) & 1) as usize;
-            let want = bit ^ 1; // 贪心优先走相反位
-            let nxt_want = self.nodes[u].next[want] as usize;
-            if nxt_want != 0 && self.nodes[nxt_want].pass > 0 {
-                res |= 1u64 << i;
-                u = nxt_want;
-            } else {
-                u = self.nodes[u].next[bit] as usize;
-            }
-        }
-        Some(res)
-    }
-
-    /// 查询多重集合中与 x 异或的最小值：min { x ^ y }
-    pub fn min_xor(&self, x: u64) -> Option<u64> {
-        debug_assert!(BITS == 64 || x < (1u64 << BITS));
-        if self.is_empty() {
-            return None;
-        }
-        let mut u = 0usize;
-        let mut res = 0u64;
-        for i in (0..BITS).rev() {
-            let bit = ((x >> i) & 1) as usize;
-            let nxt_same = self.nodes[u].next[bit] as usize;
-            if nxt_same != 0 && self.nodes[nxt_same].pass > 0 {
-                u = nxt_same;
-            } else {
-                res |= 1u64 << i;
-                u = self.nodes[u].next[bit ^ 1] as usize;
-            }
-        }
-        Some(res)
-    }
-
-    /// 统计集合中有多少个元素 y 满足 (x ^ y) < limit
-    pub fn count_xor_lt(&self, x: u64, limit: u64) -> u32 {
-        debug_assert!(BITS == 64 || x < (1u64 << BITS));
-        if BITS < 64 && limit >= (1u64 << BITS) {
-            return self.nodes[0].pass;
-        }
-        let mut u = 0usize;
-        let mut ans = 0u32;
-        for i in (0..BITS).rev() {
-            if self.nodes[u].pass == 0 {
-                break;
-            }
-            let x_bit = ((x >> i) & 1) as usize;
-            let k_bit = ((limit >> i) & 1) as usize;
-            if k_bit == 1 {
-                // 若异或结果该位取 0（y 取 x_bit），则必然严格小于 limit，整棵子树直接累加
-                let same = self.nodes[u].next[x_bit] as usize;
-                if same != 0 {
-                    ans += self.nodes[same].pass;
-                }
-                // 继续贴着上界走（异或结果该位取 1，即 y 取 x_bit ^ 1）
-                let diff = self.nodes[u].next[x_bit ^ 1] as usize;
-                if diff == 0 {
-                    return ans;
-                }
-                u = diff;
-            } else {
-                // k_bit == 0 时，异或结果该位只能为 0（y 只能取 x_bit）
-                let same = self.nodes[u].next[x_bit] as usize;
-                if same == 0 {
-                    return ans;
-                }
-                u = same;
-            }
-        }
-        ans
+        best
+    } else {
+        // 两边都不足 k 个，当前位惩罚必为 1 << bit，保留全部候选元素继续看低位
+        (1u64 << bit) | get_min_cost(a, k, bit - 1)
     }
 }
 
-fn solution(tokens: &mut SplitAsciiWhitespace) {}
+fn solution(tokens: &mut SplitAsciiWhitespace) {
+    let n: usize = next(tokens);
+    let k: usize = next(tokens);
+    let mut a: Vec<u64> = next_list(tokens, n);
+
+    let ans = get_min_cost(&mut a, k, 19);
+    println!("{ans}");
+}
 
 fn main() {
     let mut input = String::new();
